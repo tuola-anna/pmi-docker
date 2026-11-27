@@ -22,7 +22,7 @@ CONSUMER_CONF_LO, CONSUMER_CONF_HI = 80.0, 120.0
 NOISE_STD = 1.5
 
 # Пороговые эффекты
-COEF_RATE_LOW = -0.5   # inflation <= 10
+COEF_RATE_LOW = -0.5  # inflation <= 10
 COEF_RATE_HIGH = -1.0  # inflation > 10
 OIL_SHOCK_THRESHOLD = 50.0
 OIL_SHOCK_PENALTY = 3.0
@@ -90,14 +90,7 @@ def generate_dataset() -> pd.DataFrame:
     noise = rng.normal(0.0, NOISE_STD, N_PERIODS)
 
     # 5. Базовый PMI + пороги
-    pmi_raw = (
-        BASE_PMI
-        + term_inf
-        + term_rate
-        + term_oil
-        + term_conf
-        + noise
-    )
+    pmi_raw = BASE_PMI + term_inf + term_rate + term_oil + term_conf + noise
 
     # Шок нефти: если oil_price < 50, вычитаем дополнительно 3.0
     pmi_raw = np.where(

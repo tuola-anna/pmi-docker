@@ -62,14 +62,16 @@ def predict(
         raise RuntimeError("Model is not loaded. Call load_model() first.")
 
     # Для первого предсказания лаги = текущим значениям
-    row = pd.DataFrame({
-        "inflation": [inflation],
-        "key_rate": [key_rate],
-        "oil_price": [oil_price],
-        "consumer_confidence": [consumer_confidence],
-        "inflation_lag1": [inflation],
-        "oil_price_lag1": [oil_price],
-    })
+    row = pd.DataFrame(
+        {
+            "inflation": [inflation],
+            "key_rate": [key_rate],
+            "oil_price": [oil_price],
+            "consumer_confidence": [consumer_confidence],
+            "inflation_lag1": [inflation],
+            "oil_price_lag1": [oil_price],
+        }
+    )
 
     pmi_raw = _model.predict(row)[0]
     predicted_pmi = round(float(np.clip(pmi_raw, 0, 100)), 1)
