@@ -6,6 +6,7 @@ FROM nginx:alpine
 LABEL maintainer="pmi-ml-service"
 
 COPY frontend/ /usr/share/nginx/html
+COPY infrastructure/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 
