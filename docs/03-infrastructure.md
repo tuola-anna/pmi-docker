@@ -42,38 +42,37 @@
 ```
 PMI_docker/
 │
+├── backend/                    # ← бэкенд (Dockerfile + код)
+│   ├── Dockerfile              # ← образ бэкенда
+│   ├── requirements.txt        # ← fastapi, uvicorn, catboost...
+│   ├── api/                    # ← FastAPI app
+│   │   ├── main.py
+│   │   ├── schemas.py
+│   │   ├── predictor.py
+│   │   └── model_components.py
+│   └── ml/                     # ← обучение модели
+│       ├── train.py
+│       └── requirements.txt
+│
+├── frontend/                   # ← фронтенд (Dockerfile + статика)
+│   ├── Dockerfile              # ← образ фронтенда
+│   ├── index.html
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       └── script.js
+│
 ├── infrastructure/
 │   ├── docker-compose.yml              # ← для SnapDeploy (облако)
 │   ├── docker-compose.local.yml        # ← для локальной разработки
-│   ├── Dockerfile.backend              # ← образ бэкенда
-│   ├── Dockerfile.frontend             # ← образ фронтенда
-│   └── nginx.conf                      # ← конфиг Nginx (proxy)
-│
-├── src/
-│   └── backend/
-│       ├── api/
-│       │   ├── main.py                 # ← FastAPI app, роуты
-│       │   ├── schemas.py              # ← Pydantic модели валидации
-│       │   ├── predictor.py            # ← загрузка модели, функция predict()
-│       │   └── model_components.py     # ← кастомные трансформеры sklearn
-│       ├── ml/
-│       │   ├── train.py                # ← обучение модели
-│       │   └── requirements.txt        # ← catboost, shap, scikit-learn...
-│       └── requirements.txt            # ← fastapi, uvicorn, catboost...
-│
-├── frontend/
-│   ├── index.html                      # ← разметка (слайдеры, карточки)
-│   ├── css/
-│   │   └── style.css                   # ← стили (BEM, палитра SKILL.md)
-│   └── js/
-│       └── script.js                   # ← Vanilla JS, fetch('/predict'), Chart.js
+│   └── nginx.conf                      # ← nginx конфиг (proxy)
 │
 ├── data/
 │   ├── raw/macro.csv                   # ← синтетические данные
-│   └── models/model.pkl                # ← обученный пайплайн (sklearn + CatBoost)
+│   └── models/model.pkl                # ← обученный пайплайн
 │
 ├── .env                                # ← переменные окружения
-└── .github/workflows/ci-cd.yml         # ← только ruff check (без сборки)
+└── .github/workflows/ci-cd.yml         # ← только ruff check
 ```
 
 ---
@@ -128,10 +127,10 @@ FastAPI-сервис на Python 3.11. Загружает ML-модель оди
 ```dockerfile
 FROM python:3.11-slim
 WORKDIR /app
-COPY src/backend/requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN mkdir -p /app/data/models
-COPY src/backend/api/ ./api/
+COPY backend/api/ ./api/
 RUN useradd --create-home appuser
 USER appuser
 CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
@@ -185,8 +184,7 @@ fetch('/predict', {
 ```dockerfile
 FROM node:lts-alpine AS builder       # Stage 1: заготовка для сборки
 FROM nginx:alpine                      # Stage 2: runtime
-COPY frontend/ /usr/share/nginx/html   # Статика
-COPY infrastructure/nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/ /usr/share/nginx/html  # Статика
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
 ```
@@ -243,19 +241,19 @@ server {
 services:
   backend:
     build:
-      context: .
-      dockerfile: infrastructure/Dockerfile.backend
+      context: ..
+      dockerfile: backend/Dockerfile
     ports:
       - "8000:8000"          # доступ напрямую с хоста
     volumes:
-      - ./data/models:/app/data/models:ro  # модель из хоста
+      - ../data/models:/app/data/models:ro  # модель из хоста
     env_file:
-      - .env
+      - ../.env
 
   frontend:
     build:
-      context: .
-      dockerfile: infrastructure/Dockerfile.frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
     ports:
       - "3000:80"            # браузер → :3000 → Nginx:80
     depends_on:
@@ -266,12 +264,12 @@ services:
 
 ### 6.2. Облако (SnapDeploy)
 
-**Файл:** `infrastructure/docker-compose.yml` — идентичная структура, но без прямого доступа к :8000.
+**Файл:** `infrastructure/docker-compose.yml` — идентичная структура.
 
 SnapDeploy сам:
 1. Получает вебхук от GitHub при пуше в `main`
 2. Клонирует репозиторий
-3. Собирает образы из `infrastructure/Dockerfile.backend` и `infrastructure/Dockerfile.frontend`
+3. Собирает образы из `backend/Dockerfile` и `frontend/Dockerfile`
 4. Разворачивает контейнеры
 
 ---
@@ -344,8 +342,8 @@ healthcheck:
 ```yaml
 jobs:
   quality:
-    # ruff check src/ frontend/ scripts
-    # ruff format --check src/ frontend/ scripts/
+    # ruff check backend/ frontend/ scripts
+    # ruff format --check backend/ frontend/ scripts/
 ```
 
 **Только линтинг.** Без сборки Docker-образов — это делает SnapDeploy через вебхук GitHub при каждом пуше в `main`.
@@ -367,7 +365,7 @@ jobs:
 │              ┌───────────────┼───────────────┐               │
 │              │               │               │               │
 │              ▼               ▼               ▼               │
-│    Dockerfile.backend  Dockerfile.frontend  docker-compose  │
+│    backend/Dockerfile  frontend/Dockerfile  docker-compose  │
 │         │                   │                │              │
 │         ▼                   ▼                ▼              │
 │    pmi-backend         pmi-frontend       Docker Network   │

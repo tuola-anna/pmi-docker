@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 MODEL_PATH = os.environ.get(
     "MODEL_PATH",
-    str(Path(__file__).resolve().parents[3] / "data" / "models" / "model.pkl"),
+    str(Path(__file__).resolve().parents[2] / "data" / "models" / "model.pkl"),
 )
 
 _model = None

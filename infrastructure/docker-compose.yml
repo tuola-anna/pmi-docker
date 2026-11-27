@@ -1,19 +1,19 @@
 # =============================================================================
 # Docker Compose для SnapDeploy / облачного деплоя
-# Build context = корень репозитория (./)
+# Build context = корень репозитория (../)
 # =============================================================================
 
 services:
   backend:
     build:
-      context: .
-      dockerfile: src/backend/Dockerfile
+      context: ..
+      dockerfile: backend/Dockerfile
     ports:
       - "8000:8000"
     volumes:
-      - ./data/models:/app/data/models:ro
+      - ../data/models:/app/data/models:ro
     env_file:
-      - .env
+      - ../.env
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
@@ -23,7 +23,7 @@ services:
 
   frontend:
     build:
-      context: .
+      context: ..
       dockerfile: frontend/Dockerfile
     ports:
       - "3000:80"

@@ -21,7 +21,7 @@ from api.model_components import FeatureInteraction, PandasRobustScaler
 # Пути
 # ---------------------------------------------------------------------------
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(SCRIPT_DIR)))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "raw", "macro.csv")
 MODEL_PATH = os.path.join(PROJECT_ROOT, "data", "models", "model.pkl")
 REPORTS_PATH = os.path.join(PROJECT_ROOT, "reports", "shap_plot.png")

@@ -14,27 +14,35 @@ description: Конституция MLOps-проекта PMI. Общие пра�
 /project-root 
 │
 ├── .github/ # CI/CD пайплайны 
+├── backend/ # Python (FastAPI, CatBoost)
+│ ├── Dockerfile # Образ бэкенда (build context = корень репо)
+│ ├── requirements.txt # fastapi, uvicorn, catboost...
+│ ├── api/
+│ │ ├── main.py
+│ │ ├── schemas.py
+│ │ ├── predictor.py
+│ │ └── model_components.py
+│ └── ml/
+│ │ ├── train.py
+│ │ └── requirements.txt # catboost, shap, scikit-learn...
+├── frontend/ # Vanilla JS (HTML/CSS/JS)
+│ ├── Dockerfile # Образ фронтенда (multi-stage)
+│ ├── index.html
+│ ├── css/
+│ │ └── style.css
+│ └── js/
+│ │ └── script.js
 ├── data/ # Только данные (raw/processed)
-│ └── raw/
+│ ├── raw/
 │ └── models/
 ├── docs/ # Документация (создается согласно documentation-skill.md) 
-├── src/
-│ ├── backend/ # Python (FastAPI, CatBoost) 
-│ │ ├── api/
-│ │ |   ├──main.py
-│ │ |   ├──predictor.py
-│ │ ├── ml/
-│ │ |   ├── requirements.txt
-│ │ |   └── .gitignore
-│ 
-└── frontend/ # Vanilla JS (HTML/CSS/JS)
-│ ├── index.html
-│ ├── style.css
-│ └── script.js
-├── infrastructure/ # Docker, docker-compose
-├── requirements.txt # Общие зависимости (если нужны)
+├── infrastructure/ # Docker, docker-compose, nginx
+│ ├── docker-compose.yml # Для SnapDeploy
+│ ├── docker-compose.local.yml # Для локальной разработки
+│ └── nginx.conf
+├── scripts/ # Утилиты (генерация данных)
+├── .env # Переменные окружения
 ├── requirements-dev.txt
-├── docker-compose.yml
 └── README.md
 
 ## 3. Global Constraints (Глобальные ограничения)
@@ -75,7 +83,7 @@ description: Конституция MLOps-проекта PMI. Общие пра�
 
 ## 6. Skill Usage Protocol (Как использовать навыки)
 1.  Сначала прочитай этот файл (`SKILL.md`).
-2.  Для написания кода в `src/backend` подключи и закрепи (Pin) `backend-api-skill.md` и `ml-pipeline-skill.md`.
-3.  Для написания кода в `src/frontend` подключи и закрепи `frontend_skill.md`.
+2.  Для написания кода в `backend` подключи и закрепи (Pin) `backend-api-skill.md` и `ml-pipeline-skill.md`.
+3.  Для написания кода в `frontend` подключи и закрепи `frontend_skill.md`.
 4.  Для генерации данных подключи `data-generation-skill.md`.
 5.  Для описания своих действий следуй `documentation-skill.md`.

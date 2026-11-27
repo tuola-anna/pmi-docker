@@ -1,11 +1,11 @@
 FROM node:lts-alpine AS builder
 WORKDIR /app
-# В будущем: COPY . . && npm install && npm run build
+# В будущем: COPY frontend/ . && npm install && npm run build
 
 FROM nginx:alpine
 LABEL maintainer="pmi-ml-service"
 
-COPY . /usr/share/nginx/html
+COPY frontend/ /usr/share/nginx/html
 
 EXPOSE 80
 

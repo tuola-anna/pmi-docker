@@ -2,15 +2,15 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Зависимости
-COPY requirements.txt .
+# Зависимости (build context = корень репо)
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Создаём директорию для модели (модель монтируется через Volume)
 RUN mkdir -p /app/data/models
 
-# Код приложения
-COPY api/ ./api/
+# Код приложения (build context = корень репо)
+COPY backend/api/ ./api/
 
 # Пользователь (не root)
 RUN useradd --create-home appuser
