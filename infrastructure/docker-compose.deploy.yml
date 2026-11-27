@@ -1,0 +1,27 @@
+# =============================================================================
+# Docker Compose для SnapDeploy (pull из GHCR)
+# Переменные IMAGE_BACKEND и IMAGE_FRONTEND задаются через .env или webhook
+# =============================================================================
+
+services:
+  backend:
+    image: ${IMAGE_BACKEND:-ghcr.io/placeholder/backend:latest}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/models:/app/data/models:ro
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  frontend:
+    image: ${IMAGE_FRONTEND:-ghcr.io/placeholder/frontend:latest}
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend

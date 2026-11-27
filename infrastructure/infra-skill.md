@@ -23,14 +23,14 @@ description: Правила контейнеризации, оркестраци
 Файл: `infrastructure/docker-compose.yml`
 
 ### Сервис `backend`
-*   **Build Context:** ../src/backend (для локальной разработки). В облаке — ./src/backend.
+*   **Build Context:** ./src/backend.
 *   **Dockerfile:** `Dockerfile` (лежит в src/backend/)
 *   **Port Mapping:** `8000:8000` (Kjrfkmyj)
 *   **Volumes:** `../data/models:/app/data/models:ro` (ReadOnly)
 *   **Env File:** `../.env`
 
 ### Сервис `frontend`
-*   **Build Context:** `../frontend`
+*   **Build Context:** `./frontend`
 *   **Dockerfile:** `Dockerfile.frontend` (в infrastructure/).
 *   **Port Mapping:** `3000:80`
 *   **Depends On:** `backend` (обязательно для порядка запуска)

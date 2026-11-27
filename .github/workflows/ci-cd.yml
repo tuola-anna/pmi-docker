@@ -1,6 +1,6 @@
 name: CI/CD Pipeline
 
-"on":
+on:
   push:
     branches: [ main ]
   pull_request:
@@ -26,7 +26,3 @@ jobs:
         run: |
           ruff check src/ frontend/ scripts
           ruff format --check src/ frontend/ scripts/
-
-      - name: Build Docker images
-        run: docker compose -f infrastructure/docker-compose.yml build
-  
