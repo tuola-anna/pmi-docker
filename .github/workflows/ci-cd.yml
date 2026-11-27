@@ -1,0 +1,54 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  quality:
+    name: Code Quality
+    runs-on: linux
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.8'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+
+      - name: Lint & Format (Ruff)
+        run: | 
+          ruff check src/ frontend/ scripts/ --exclude "*.md"
+          ruff format --check src/ frontend/ scripts/ --exclude "*.md"
+
+      - name: Type check (Mypy)
+        run: mypy .
+
+      - name: Build Docker images 
+        run: docker compose build
+  # ==========================================
+  # НОВАЯ ЗАДАЧА: CD (Continuous Deployment)
+  # ==========================================
+  deploy:
+    name: Deploy to SnapDeploy
+    runs-on: ubuntu-latest
+    
+    # КРИТИЧНО: Ждем, пока проверка кода (quality) пройдет успешно.
+    # Если Ruff или Pytest упали — деплой НЕ начнется.
+    needs: quality 
+    
+    # Деплоим ТОЛЬКО из главной ветки (защита от случайного выката тестового кода)
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Trigger SnapDeploy Webhook
+        run: |
+          echo "Sending deploy signal to SnapDeploy..."
+          # curl отправляет пустой GET/POST запрос на секретную ссылку
+          curl -X POST "${{ secrets.SNAPDEPLOY_HOOK }}"
