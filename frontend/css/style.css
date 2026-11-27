@@ -1,0 +1,288 @@
+/* ==========================================================================
+   PMI Frontend — BEM CSS
+   Palette: #f8f9fa (bg), #ffffff (cards), #28a745 (success), #dc3545 (danger),
+            #212529 (text)
+   ========================================================================== */
+
+/* ---------- Reset ---------- */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --color-bg: #f8f9fa;
+    --color-card: #ffffff;
+    --color-success: #28a745;
+    --color-danger: #dc3545;
+    --color-text: #212529;
+    --color-text-muted: #6c757d;
+    --color-border: #dee2e6;
+    --color-primary: #0d6efd;
+    --radius: 12px;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.6;
+    min-height: 100vh;
+}
+
+/* ==========================================================================
+   Page Header
+   ========================================================================== */
+.page-header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+}
+
+.page-header__title {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.page-header__subtitle {
+    color: var(--color-text-muted);
+    margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   Main Layout
+   ========================================================================== */
+.page-main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* ==========================================================================
+   Control Panel (Слайдеры)
+   ========================================================================== */
+.control-panel {
+    background: var(--color-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+}
+
+.control-panel__title {
+    font-size: 1.25rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.slider-block {
+    margin-bottom: 1.25rem;
+}
+
+.slider-block:last-child {
+    margin-bottom: 0;
+}
+
+.slider-block__label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin-bottom: 0.35rem;
+}
+
+.slider-block__value {
+    font-weight: 700;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.slider-block__input {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--color-border);
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+}
+
+.slider-block__input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+}
+
+.slider-block__input::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: grab;
+}
+
+/* ==========================================================================
+   Result Panel
+   ========================================================================== */
+.result-panel {
+    display: flex;
+    justify-content: center;
+}
+
+.result-card {
+    background: var(--color-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2rem 3rem;
+    text-align: center;
+    min-width: 280px;
+}
+
+.result-card__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.result-card__label {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.result-card__value {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    transition: color 0.3s ease;
+}
+
+.result-card__value--expansion {
+    color: var(--color-success);
+}
+
+.result-card__value--recession {
+    color: var(--color-danger);
+}
+
+.result-card__status {
+    margin-top: 0.75rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.35rem 1rem;
+    border-radius: 999px;
+    display: inline-block;
+    align-self: center;
+}
+
+.result-card__status--expansion {
+    color: var(--color-success);
+    background: rgba(40, 167, 69, 0.1);
+}
+
+.result-card__status--recession {
+    color: var(--color-danger);
+    background: rgba(220, 53, 69, 0.1);
+}
+
+/* ==========================================================================
+   Chart Section
+   ========================================================================== */
+.chart-section {
+    background: var(--color-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+}
+
+.chart-section__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.chart-section__title {
+    font-size: 1.15rem;
+}
+
+.chart-section__select {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: var(--color-card);
+    cursor: pointer;
+}
+
+.chart-section__body {
+    position: relative;
+    height: 320px;
+}
+
+/* ==========================================================================
+   Error Banner
+   ========================================================================== */
+.error-banner {
+    background: rgba(220, 53, 69, 0.1);
+    border: 1px solid var(--color-danger);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+}
+
+.error-banner__text {
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
+/* ==========================================================================
+   Responsive (mobile < 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-header__title {
+        font-size: 1.5rem;
+    }
+
+    .page-main {
+        padding: 0.75rem;
+    }
+
+    .result-card {
+        padding: 1.5rem 2rem;
+        min-width: auto;
+        width: 100%;
+    }
+
+    .result-card__value {
+        font-size: 2.75rem;
+    }
+
+    .chart-section__body {
+        height: 240px;
+    }
+
+    .chart-section__header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

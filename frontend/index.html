@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PMI Forecasting</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="page-header">
+        <h1 class="page-header__title">Прогнозирование PMI</h1>
+        <p class="page-header__subtitle">Модель с учётом пороговых эффектов макроэкономики</p>
+    </header>
+
+    <main class="page-main">
+        <!-- Панель управления -->
+        <section class="control-panel">
+            <h2 class="control-panel__title">Макроэкономические показатели</h2>
+
+            <!-- Инфляция -->
+            <div class="slider-block">
+                <label class="slider-block__label" for="inflation">
+                    Инфляция (%)
+                    <span class="slider-block__value" id="inflation-value">8.5</span>
+                </label>
+                <input
+                    type="range"
+                    id="inflation"
+                    class="slider-block__input"
+                    min="2"
+                    max="15"
+                    step="0.1"
+                    value="8.5"
+                >
+            </div>
+
+            <!-- Ключевая ставка -->
+            <div class="slider-block">
+                <label class="slider-block__label" for="key_rate">
+                    Ключевая ставка (%)
+                    <span class="slider-block__value" id="key_rate-value">16.0</span>
+                </label>
+                <input
+                    type="range"
+                    id="key_rate"
+                    class="slider-block__input"
+                    min="7"
+                    max="21"
+                    step="0.1"
+                    value="16.0"
+                >
+            </div>
+
+            <!-- Цена на нефть -->
+            <div class="slider-block">
+                <label class="slider-block__label" for="oil_price">
+                    Нефть (USD/barrel)
+                    <span class="slider-block__value" id="oil_price-value">75.0</span>
+                </label>
+                <input
+                    type="range"
+                    id="oil_price"
+                    class="slider-block__input"
+                    min="40"
+                    max="100"
+                    step="0.5"
+                    value="75.0"
+                >
+            </div>
+
+            <!-- Индекс потребительской уверенности -->
+            <div class="slider-block">
+                <label class="slider-block__label" for="consumer_confidence">
+                    Потреб. уверенность
+                    <span class="slider-block__value" id="consumer_confidence-value">105.0</span>
+                </label>
+                <input
+                    type="range"
+                    id="consumer_confidence"
+                    class="slider-block__input"
+                    min="80"
+                    max="120"
+                    step="0.5"
+                    value="105.0"
+                >
+            </div>
+        </section>
+
+        <!-- Результат -->
+        <section class="result-panel">
+            <div class="result-card">
+                <div class="result-card__content">
+                    <span class="result-card__label">Прогноз PMI</span>
+                    <span class="result-card__value" id="pmi-value">—</span>
+                </div>
+                <div class="result-card__status" id="pmi-status">
+                    Загрузка...
+                </div>
+            </div>
+        </section>
+
+        <!-- График -->
+        <section class="chart-section">
+            <div class="chart-section__header">
+                <h2 class="chart-section__title">Зависимость PMI от индикатора</h2>
+                <select class="chart-section__select" id="indicator-select">
+                    <option value="inflation" selected>Инфляция</option>
+                    <option value="key_rate">Ключевая ставка</option>
+                    <option value="oil_price">Цена на нефть</option>
+                    <option value="consumer_confidence">Потреб. уверенность</option>
+                </select>
+            </div>
+            <div class="chart-section__body">
+                <canvas id="pmi-chart"></canvas>
+            </div>
+        </section>
+
+        <!-- Ошибка -->
+        <div class="error-banner" id="error-banner" hidden>
+            <span class="error-banner__text" id="error-text"></span>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="js/script.js"></script>
+</body>
+</html>

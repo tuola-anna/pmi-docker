@@ -13,21 +13,25 @@ description: Правила контейнеризации, оркестраци
 
 ## 1. Project Structure (Структура папок)
 Инфраструктура должна лежать в папке `infrastructure/` в корне репозитория.
+**Важное правило для сборки (Build Context):**
+При деплое на хостинг (SnapDeploy) контекст сборки — это корень репозитория.
 
+- **Запрещено:** Использовать ../ в COPY внутри Dockerfile или в context в docker-compose.yml для продакшена.
+- **Правильно:** Dockerfile должен лежать рядом с кодом (внутри src/backend/), либо пути должны быть относительными от корня.
 
 ## 2. Docker Compose (Оркестрация)
 Файл: `infrastructure/docker-compose.yml`
 
 ### Сервис `backend`
-*   **Build Context:** `../src/backend`
-*   **Dockerfile:** `../infrastructure/Dockerfile`
-*   **Port Mapping:** `8000:8000`
+*   **Build Context:** ../src/backend (для локальной разработки). В облаке — ./src/backend.
+*   **Dockerfile:** `Dockerfile` (лежит в src/backend/)
+*   **Port Mapping:** `8000:8000` (Kjrfkmyj)
 *   **Volumes:** `../data/models:/app/data/models:ro` (ReadOnly)
 *   **Env File:** `../.env`
 
 ### Сервис `frontend`
 *   **Build Context:** `../frontend`
-*   **Dockerfile:** `../infrastructure/Dockerfile.frontend`
+*   **Dockerfile:** `Dockerfile.frontend` (в infrastructure/).
 *   **Port Mapping:** `3000:80`
 *   **Depends On:** `backend` (обязательно для порядка запуска)
 
@@ -39,16 +43,17 @@ description: Правила контейнеризации, оркестраци
 2.  **Workdir:** `/app`.
 3.  **Dependencies:** Копировать `../src/backend/requirements.txt`.
 4.  **Model:** Модель **не** копируется в образ (она придет через Volume), но путь `/app/data/models` должен существовать.
-5.  **CMD:** `uvicorn api.main:app --host 0.0.0.0 --port 8000`.
+5.  **CMD:** `CMD "sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"`
 
 ## 4. Frontend Containerization (infrastructure/Dockerfile.frontend)
 Использовать **Multi-stage build**:
 1.  **Stage 1 (Builder):** `node:lts-alpine`. Установить зависимости, собрать статику (если используется Vite/webpack).
 2.  **Stage 2 (Runtime):** `nginx:alpine`.
 3.  **Копирование:** Скопировать собранные файлы (или просто `index.html`, `css/`, `js/`) в `/usr/share/nginx/html`.
+4. **Nginx Config:** Скопировать ../infrastructure/nginx.conf в /etc/nginx/conf.d/default.conf.
 
 ## 5. Nginx Configuration (infrastructure/nginx.conf)
-Файл должен лежать в `infrastructure/nginx.conf` и копироваться внутрь контейнера фронтенда.
+Файл должен лежать в `infrastructure/nginx.conf` 
 
 ### Логика проксирования:
 *   **Статика:** Запросы к `/` обслуживаются из `/usr/share/nginx/html`.
@@ -78,41 +83,32 @@ server {
 
 ## 7. SnapDeploy / Cloud Deployment (Деплой на хостинг)
 
-Цель: Обеспечить работу приложения на внешнем хостинге (SnapDeploy) без ручного вмешательства.
-
 ### 7.1. Healthcheck (Критично для старта)
 SnapDeploy убивает контейнер, если он не ответил "OK" в течение 30–60 секунд. 
 *   **Backend:** В `main.py` (FastAPI) обязан быть эндпоинт `/health`, возвращающий `{"status": "ok"}` со статусом 200.
-*   **Docker Compose:** В сервисе `backend` должен быть блок `healthcheck`.
-    ```yaml
+*   **Docker Compose:** ВВ сервисе backend (с отступом!) должен быть блок:
+```yaml
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 30s # Даем время CatBoost загрузить модель в память
-    ```
+      start_period: 40s # Даем время на загрузку модели в память
+```
 
 ### 7.2. Переменная PORT (Динамический порт)
 На SnapDeploy порт **не фиксирован**. Платформа сама назначает свободный порт и передает его в переменной окружения `$PORT`.
-*   **Правило:** В `CMD` бэкенда (и в коде FastAPI) нельзя писать жестко `--port 8000`.
-*   **Как надо:** Слушать тот порт, который дала платформа.
-    ```dockerfile
-    # В Dockerfile (Backend)
-    CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
-    ```
-*   **Frontend (Nginx):** Nginx слушает 80 порт внутри. В `docker-compose.yml` проброс `3000:80` остается **только для локальной разработки**. На проде SnapDeploy сам мапит внешний порт на 80 (или тот, что в `$PORT`).
+*   **Запрет:** Жесткое --port 8000 в CMD
+*   **Реализация:** См. п.3 (Backend CMD). Использовать `${PORT:-8000}`.
+*   **Frontend:** Ngnix слушает 80 порт *внутри*. Проброс 3000:80 - только в локальном `docker-compose.yml`.
 
 ### 7.3. Сборка (Build vs Runtime)
-SnapDeploy собирает образ из `Dockerfile` в корне репозитория (или из указанного пути).
-*   **Контекст:** При деплое контекст сборки — это корень репозитория (`.`).
-*   **Пути:** В `COPY` внутри Dockerfile нельзя использовать `../`. 
-    *   *Ошибка:* `COPY ../src/backend .` (упадет с "file not found").
-    *   *Правильно:* Структура папок в Git должна быть плоской для сборки, либо Dockerfile лежит рядом с кодом.
-    *   *Лучшее решение:* Положить `Dockerfile` **внутрь** папки `src/backend/`, а в `docker-compose.yml` (для локалки) указывать `context: ../src/backend`. На SnapDeploy заливать именно эту папку как отдельный сервис.
+- **Запрет:** Команды `COPY ../src/backend .` в Dockerfile.
+- **Правило:** Пути в COPY — только относительные от расположения самого Dockerfile.
+- **Структура:** Лучшее решение — Dockerfile лежит внутри `src/backend/`. В `docker-compose.yml` для облака context: `./src/backend`.
 
 ### 7.4. "Засыпание" (Sleep / Hibernation)
-Бесплатные тарифы (SnapDeploy Free, Render Free) "засыпают" через 15 минут без запросов.
+Бесплатные тарифы "засыпают" через 15 минут без запросов.
 *   **Требование к агенту:** При первом запросе (когда контейнер просыпается) модель может грузиться 20–40 секунд.
 *   **Настройка:** В `start_period` у healthcheck (см. п. 8.1) должно стоять **минимум 40 секунд**, иначе платформа "убьет" контейнер раньше, чем CatBoost загрузит веса в память.
 
