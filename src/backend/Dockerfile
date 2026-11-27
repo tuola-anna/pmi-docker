@@ -1,21 +1,16 @@
-# =============================================================================
-# Dockerfile для облачного деплоя (SnapDeploy)
-# Build context = корень репозитория (./)
-# =============================================================================
-
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# Зависимости (от корня репо)
-COPY src/backend/requirements.txt .
+# Зависимости
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Создаём директорию для модели (модель монтируется через Volume)
 RUN mkdir -p /app/data/models
 
-# Код приложения (от корня репо)
-COPY src/backend/api/ ./api/
+# Код приложения
+COPY api/ ./api/
 
 # Пользователь (не root)
 RUN useradd --create-home appuser
