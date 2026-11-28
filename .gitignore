@@ -1,5 +1,5 @@
 .venv/
 __pycache__/
 data/raw/
-data/models/*.pkl
+# data/models/*.pkl  # раскомментировано для SnapDeploy (модель в образе)
 .env

@@ -7,7 +7,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 RUN mkdir -p /app/data/models
 
+COPY data/models/model.pkl /app/data/models/model.pkl
 COPY api/ ./api/
+
+ENV MODEL_PATH=/app/data/models/model.pkl
 
 RUN useradd --create-home appuser
 USER appuser
