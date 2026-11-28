@@ -16,12 +16,12 @@ description: Правила контейнеризации, оркестраци
 ```
 PMI_docker/
 ├── backend/                    # ← бэкенд (Dockerfile + код)
-│   ├── Dockerfile              # ← образ бэкенда (build context = корень репо)
+│   ├── Dockerfile              # ← build context = backend/ (SnapDeploy)
 │   ├── requirements.txt        # ← fastapi, uvicorn, catboost...
 │   ├── api/                    # ← FastAPI app
 │   └── ml/                     # ← обучение модели
 ├── frontend/                   # ← фронтенд (Dockerfile + статика)
-│   ├── Dockerfile              # ← образ фронтенда (multi-stage)
+│   ├── Dockerfile              # ← build context = frontend/ (SnapDeploy)
 │   ├── index.html
 │   ├── css/
 │   └── js/
@@ -35,9 +35,10 @@ PMI_docker/
 └── .env
 ```
 
-**Критичное правило:** Все Dockerfile используют **build context = корень репозитория** (`.`).
-Пути в COPY — только от корня репо (`backend/...`, `frontend/...`).
+**Критичное правило:** SnapDeploy использует **директорию с Dockerfile как build context**.
+Пути в COPY — только от корня этой директории (`requirements.txt`, `api/`).
 **Запрещено** использовать `../` в COPY внутри Dockerfile.
+**Важно:** в compose-файлах build context = `backend` / `frontend` (относительно `infrastructure/`).
 
 ## 2. Сборка образов
 
@@ -48,11 +49,10 @@ docker compose -f infrastructure/docker-compose.local.yml up --build
 ```
 
 **Файл:** `infrastructure/docker-compose.local.yml`
-- `context: .` (корень репозитория)
-- `dockerfile: backend/Dockerfile`
-- `dockerfile: frontend/Dockerfile`
+- `context: backend` / `context: frontend` (относительно `infrastructure/`)
+- `dockerfile: backend/Dockerfile` / `dockerfile: frontend/Dockerfile`
 - Маппинг портов: `8000:8000` (backend), `3000:80` (frontend)
-- Модель монтируется через Volume: `../data/models:/app/data/models:ro` (путь от корня репо)
+- Модель монтируется через Volume: `../data/models:/app/data/models:ro` (от `infrastructure/` к корню репо)
 
 **Запуск:** `docker compose -f infrastructure/docker-compose.local.yml up --build`
 **Доступ:** Frontend → `http://localhost:3000`, API → `http://localhost:8000`
@@ -64,18 +64,17 @@ docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
 **Файл:** `infrastructure/docker-compose.yml`
-- `context: .` (корень репозитория)
-- `dockerfile: backend/Dockerfile`
-- `dockerfile: frontend/Dockerfile`
+- `context: backend` / `context: frontend` (SnapDeploy использует директорию с Dockerfile как build context)
+- `dockerfile: Dockerfile`
 - SnapDeploy сам клонирует репозиторий и собирает образы из Dockerfile при каждом пуше в привязанную ветку.
-- **Важно:** build context = корень репо, пути в Dockerfile начинаются с `backend/` или `frontend/`.
+- **Важно:** build context = директория с Dockerfile, пути в COPY — относительны этой директории.
 
 ## 3. Backend Containerization (`backend/Dockerfile`)
 
 1.  **Base Image:** `python:3.11-slim`.
 2.  **Workdir:** `/app`.
-3.  **Dependencies:** `COPY backend/requirements.txt .` (build context = корень репо).
-4.  **Code:** `COPY backend/api/ ./api/`.
+3.  **Dependencies:** `COPY requirements.txt .` (build context = `backend/`).
+4.  **Code:** `COPY api/ ./api/`.
 5.  **Model:** Модель **не** копируется в образ (она монтируется через Volume), но путь `/app/data/models` должен существовать.
 6.  **User:** Запуск от `appuser` (не root).
 7.  **CMD:** `CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]`
@@ -85,8 +84,8 @@ docker compose -f infrastructure/docker-compose.yml up --build
 
 **Single stage (nginx:alpine):**
 1.  **Base Image:** `nginx:alpine`.
-2.  **Копирование:** `COPY frontend/ /usr/share/nginx/html/` (build context = корень репо).
-3.  **Config:** `COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf`.
+2.  **Копирование:** `COPY . /usr/share/nginx/html/` (build context = `frontend/`).
+3.  **Config:** `COPY nginx.conf /etc/nginx/conf.d/default.conf`.
 4.  **Env injection:** `config.js` генерируется на основе `BACKEND_URL` из окружения.
 
 ## 5. Nginx Configuration (`frontend/nginx.conf`)
