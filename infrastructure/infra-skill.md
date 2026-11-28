@@ -52,7 +52,7 @@ docker compose -f infrastructure/docker-compose.local.yml up --build
 - `dockerfile: backend/Dockerfile`
 - `dockerfile: frontend/Dockerfile`
 - Маппинг портов: `8000:8000` (backend), `3000:80` (frontend)
-- Модель монтируется через Volume: `./data/models:/app/data/models:ro`
+- Модель монтируется через Volume: `../data/models:/app/data/models:ro` (путь от корня репо)
 
 **Запуск:** `docker compose -f infrastructure/docker-compose.local.yml up --build`
 **Доступ:** Frontend → `http://localhost:3000`, API → `http://localhost:8000`
@@ -60,7 +60,7 @@ docker compose -f infrastructure/docker-compose.local.yml up --build
 ### 2.2. Облако (SnapDeploy)
 
 ```bash
-docker compose up --build
+docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
 **Файл:** `infrastructure/docker-compose.yml`
@@ -68,50 +68,35 @@ docker compose up --build
 - `dockerfile: backend/Dockerfile`
 - `dockerfile: frontend/Dockerfile`
 - SnapDeploy сам клонирует репозиторий и собирает образы из Dockerfile при каждом пуше в привязанную ветку.
+- **Важно:** build context = корень репо, пути в Dockerfile начинаются с `backend/` или `frontend/`.
 
 ## 3. Backend Containerization (`backend/Dockerfile`)
 
 1.  **Base Image:** `python:3.11-slim`.
 2.  **Workdir:** `/app`.
-3.  **Dependencies:** `COPY backend/requirements.txt .`
-4.  **Model:** Модель **не** копируется в образ (она монтируется через Volume), но путь `/app/data/models` должен существовать.
-5.  **User:** Запуск от `appuser` (не root).
-6.  **CMD:** `CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]`
-7.  **HEALTHCHECK:** `python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"`
+3.  **Dependencies:** `COPY backend/requirements.txt .` (build context = корень репо).
+4.  **Code:** `COPY backend/api/ ./api/`.
+5.  **Model:** Модель **не** копируется в образ (она монтируется через Volume), но путь `/app/data/models` должен существовать.
+6.  **User:** Запуск от `appuser` (не root).
+7.  **CMD:** `CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]`
+8.  **HEALTHCHECK:** `python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"`
 
 ## 4. Frontend Containerization (`frontend/Dockerfile`)
 
-**Multi-stage build:**
-1.  **Stage 1 (Builder):** `node:lts-alpine`. Заготовлен для будущей сборки (Vite/webpack).
-2.  **Stage 2 (Runtime):** `nginx:alpine`.
-3.  **Копирование:** `COPY . /usr/share/nginx/html`
+**Single stage (nginx:alpine):**
+1.  **Base Image:** `nginx:alpine`.
+2.  **Копирование:** `COPY frontend/ /usr/share/nginx/html/` (build context = корень репо).
+3.  **Config:** `COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf`.
+4.  **Env injection:** `config.js` генерируется на основе `BACKEND_URL` из окружения.
 
-## 5. Nginx Configuration (`infrastructure/nginx.conf`)
+## 5. Nginx Configuration (`frontend/nginx.conf`)
 
-### Логика проксирования:
-*   **Статика:** Запросы к `/` обслуживаются из `/usr/share/nginx/html`.
-*   **API Proxy:** Все запросы, начинающиеся с `/predict`, пробрасываются на `http://backend:8000`.
+Файл `infrastructure/nginx.conf` удалён — проксирование `/predict` не используется.
 
-```nginx
-server {
-    listen 80;
-    server_name _;
-
-    location / {
-        root /usr/share/nginx/html;
-        index index.html;
-        try_files $uri $uri/ /index.html;
-    }
-
-    location /predict {
-        proxy_pass http://backend:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
+### Логика фронтенда:
+*   **Статика:** Nginx раздает файлы из `/usr/share/nginx/html`.
+*   **API запросы:** JavaScript делает прямые `fetch()` к бэкенду через `window.BACKEND_URL`.
+*   **Config injection:** `config.js` генерируется в Dockerfile на основе переменной `BACKEND_URL`.
 
 ## 6. Environment and Secrets Management
 

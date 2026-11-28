@@ -11,7 +11,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./data/models:/app/data/models:ro
+      - ../data/models:/app/data/models:ro
     env_file:
       - .env
     healthcheck:
