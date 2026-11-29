@@ -10,7 +10,7 @@
 /* ==========================================================================
    Константы
    ========================================================================== */
-const API_ENDPOINT = window.BACKEND_URL + '/predict';
+const API_ENDPOINT = window.BACKEND_URL ? window.BACKEND_URL + '/predict' : '/predict';
 
 const SLIDER_IDS = [
     'inflation',
