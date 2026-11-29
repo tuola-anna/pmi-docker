@@ -18,15 +18,14 @@
             <h2 class="control-panel__title">Макроэкономические показатели</h2>
 
             <!-- Инфляция -->
-            <div class="slider-block">
-                <label class="slider-block__label" for="inflation">
+            <div class="input-block">
+                <label class="input-block__label" for="inflation">
                     Инфляция (%)
-                    <span class="slider-block__value" id="inflation-value">8.5</span>
                 </label>
                 <input
-                    type="range"
+                    type="number"
                     id="inflation"
-                    class="slider-block__input"
+                    class="input-block__input"
                     min="2"
                     max="15"
                     step="0.1"
@@ -35,15 +34,14 @@
             </div>
 
             <!-- Ключевая ставка -->
-            <div class="slider-block">
-                <label class="slider-block__label" for="key_rate">
+            <div class="input-block">
+                <label class="input-block__label" for="key_rate">
                     Ключевая ставка (%)
-                    <span class="slider-block__value" id="key_rate-value">16.0</span>
                 </label>
                 <input
-                    type="range"
+                    type="number"
                     id="key_rate"
-                    class="slider-block__input"
+                    class="input-block__input"
                     min="7"
                     max="21"
                     step="0.1"
@@ -52,15 +50,14 @@
             </div>
 
             <!-- Цена на нефть -->
-            <div class="slider-block">
-                <label class="slider-block__label" for="oil_price">
+            <div class="input-block">
+                <label class="input-block__label" for="oil_price">
                     Нефть (USD/barrel)
-                    <span class="slider-block__value" id="oil_price-value">75.0</span>
                 </label>
                 <input
-                    type="range"
+                    type="number"
                     id="oil_price"
-                    class="slider-block__input"
+                    class="input-block__input"
                     min="40"
                     max="100"
                     step="0.5"
@@ -69,21 +66,23 @@
             </div>
 
             <!-- Индекс потребительской уверенности -->
-            <div class="slider-block">
-                <label class="slider-block__label" for="consumer_confidence">
+            <div class="input-block">
+                <label class="input-block__label" for="consumer_confidence">
                     Потреб. уверенность
-                    <span class="slider-block__value" id="consumer_confidence-value">105.0</span>
                 </label>
                 <input
-                    type="range"
+                    type="number"
                     id="consumer_confidence"
-                    class="slider-block__input"
+                    class="input-block__input"
                     min="80"
                     max="120"
                     step="0.5"
                     value="105.0"
                 >
             </div>
+
+            <!-- Кнопка расчёта -->
+            <button class="calculate-btn" id="calculate-btn">Рассчитать</button>
         </section>
 
         <!-- Результат -->
