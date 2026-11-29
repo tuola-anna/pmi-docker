@@ -3,6 +3,7 @@
 import os
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.predictor import get_model, load_model, predict
 from api.schemas import EconomyStatus, PredictRequest, PredictResponse
@@ -11,6 +12,14 @@ app = FastAPI(
     title="PMI Forecasting API",
     description="REST API для прогнозирования индекса PMI с учётом макроэкономических показателей.",
     version="1.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
