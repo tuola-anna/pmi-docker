@@ -2,7 +2,7 @@
  * PMI Frontend — Vanilla JS (ES6+)
  *
  * Логика:
- *  1. Слушает изменения слайдеров → updateDashboard()
+ *  1. Кнопка «Рассчитать» → updateDashboard()
  *  2. Отправляет POST /predict → обновляет UI и график
  *  3. Chart.js — один раз инициализируется, далее chart.update()
  */
@@ -10,9 +10,9 @@
 /* ==========================================================================
    Константы
    ========================================================================== */
-const API_ENDPOINT = window.BACKEND_URL ? window.BACKEND_URL + '/predict' : '/predict';
+const API_ENDPOINT = window.BACKEND_URL + '/predict';
 
-const SLIDER_IDS = [
+const INPUT_IDS = [
     'inflation',
     'key_rate',
     'oil_price',
@@ -36,17 +36,16 @@ const INDICATOR_RANGES = {
 /* ==========================================================================
    DOM-элементы
    ========================================================================== */
-const sliders = {};
-const valueSpans = {};
+const inputs = {};
 
-SLIDER_IDS.forEach((id) => {
-    sliders[id] = document.getElementById(id);
-    valueSpans[id] = document.getElementById(`${id}-value`);
+INPUT_IDS.forEach((id) => {
+    inputs[id] = document.getElementById(id);
 });
 
 const pmiValueEl = document.getElementById('pmi-value');
 const pmiStatusEl = document.getElementById('pmi-status');
 const indicatorSelect = document.getElementById('indicator-select');
+const calculateBtn = document.getElementById('calculate-btn');
 const errorBanner = document.getElementById('error-banner');
 const errorText = document.getElementById('error-text');
 const canvas = document.getElementById('pmi-chart');
@@ -123,11 +122,11 @@ function showIndicator(indicator) {
         labels.push(parseFloat(v.toFixed(2)));
     }
 
-    // Обновляем диапазон слайдера-индикатора
-    const indicatorSlider = sliders[indicator];
-    indicatorSlider.min = min;
-    indicatorSlider.max = max;
-    indicatorSlider.step = (max - min) / steps;
+    // Обновляем диапазон поля-индикатора
+    const indicatorInput = inputs[indicator];
+    indicatorInput.min = min;
+    indicatorInput.max = max;
+    indicatorInput.step = (max - min) / steps;
 
     // Обновляем график
     if (pmiChart) {
@@ -138,10 +137,13 @@ function showIndicator(indicator) {
     }
 }
 
-function updateSliderDisplay() {
-    SLIDER_IDS.forEach((id) => {
-        valueSpans[id].textContent = parseFloat(sliders[id].value).toFixed(1);
-    });
+function getPayload() {
+    return {
+        inflation: parseFloat(inputs.inflation.value),
+        key_rate: parseFloat(inputs.key_rate.value),
+        oil_price: parseFloat(inputs.oil_price.value),
+        consumer_confidence: parseFloat(inputs.consumer_confidence.value),
+    };
 }
 
 function showError(message) {
@@ -156,14 +158,7 @@ function showError(message) {
    Основной запрос к API
    ========================================================================== */
 async function updateDashboard() {
-    updateSliderDisplay();
-
-    const payload = {
-        inflation: parseFloat(sliders.inflation.value),
-        key_rate: parseFloat(sliders.key_rate.value),
-        oil_price: parseFloat(sliders.oil_price.value),
-        consumer_confidence: parseFloat(sliders.consumer_confidence.value),
-    };
+    const payload = getPayload();
 
     try {
         const response = await fetch(API_ENDPOINT, {
@@ -214,12 +209,7 @@ async function updateChart(currentPmi) {
 
     // Генерируем PMI для каждого значения индикатора
     const predictions = [];
-    const otherValues = {
-        inflation: parseFloat(sliders.inflation.value),
-        key_rate: parseFloat(sliders.key_rate.value),
-        oil_price: parseFloat(sliders.oil_price.value),
-        consumer_confidence: parseFloat(sliders.consumer_confidence.value),
-    };
+    const otherValues = getPayload();
 
     for (let i = 0; i < labels.length; i++) {
         const val = labels[i];
@@ -260,15 +250,12 @@ async function updateChart(currentPmi) {
    Инициализация
    ========================================================================== */
 function init() {
-    // Слушатели слайдеров
-    SLIDER_IDS.forEach((id) => {
-        sliders[id].addEventListener('input', updateDashboard);
-    });
+    // Кнопка «Рассчитать»
+    calculateBtn.addEventListener('click', updateDashboard);
 
     // Переключение индикатора
     indicatorSelect.addEventListener('change', () => {
         showIndicator(indicatorSelect.value);
-        updateDashboard();
     });
 
     // Первичная отрисовка
