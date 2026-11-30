@@ -27,10 +27,10 @@ const INDICATOR_LABELS = {
 };
 
 const INDICATOR_RANGES = {
-    inflation: { min: 2, max: 15, steps: 30 },
-    key_rate: { min: 7, max: 21, steps: 30 },
-    oil_price: { min: 40, max: 100, steps: 30 },
-    consumer_confidence: { min: 80, max: 120, steps: 30 },
+    inflation: { min: 2, max: 15, steps: 15 },
+    key_rate: { min: 7, max: 21, steps: 15 },
+    oil_price: { min: 40, max: 100, steps: 15 },
+    consumer_confidence: { min: 80, max: 120, steps: 15 },
 };
 
 /* ==========================================================================
@@ -214,6 +214,11 @@ async function updateChart(currentPmi) {
     for (let i = 0; i < labels.length; i++) {
         const val = labels[i];
         otherValues[indicator] = val;
+
+        // Задержка между запросами — избегаем 429 от SnapDeploy
+        if (i > 0) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+        }
 
         try {
             const response = await fetch(API_ENDPOINT, {
