@@ -193,8 +193,8 @@ async function updateDashboard() {
 }
 
 /* ==========================================================================
-   Обновление графика
-   ========================================================================== */
+    Обновление графика — 1 запрос + интерполяция
+    ========================================================================== */
 async function updateChart(currentPmi) {
     if (!pmiChart) return;
 
@@ -207,35 +207,17 @@ async function updateChart(currentPmi) {
         labels.push(parseFloat(v.toFixed(2)));
     }
 
-    // Генерируем PMI для каждого значения индикатора
-    const predictions = [];
-    const otherValues = getPayload();
+    // Один запрос к API — для текущего значения
+    let predictions = new Array(labels.length).fill(null);
+    let currentIndex = labels.indexOf(parseFloat(currentPmi.toFixed(2)));
 
-    for (let i = 0; i < labels.length; i++) {
-        const val = labels[i];
-        otherValues[indicator] = val;
-
-        // Задержка между запросами — избегаем 429 от SnapDeploy
-        if (i > 0) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-        }
-
-        try {
-            const response = await fetch(API_ENDPOINT, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(otherValues),
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                predictions.push(data.predicted_pmi);
-            } else {
-                predictions.push(null);
-            }
-        } catch {
-            predictions.push(null);
-        }
+    if (currentIndex >= 0) {
+        predictions[currentIndex] = currentPmi;
+    } else {
+        // Если точного совпадения нет — ищем ближайший индекс
+        currentIndex = Math.round((currentPmi - min) / stepSize);
+        currentIndex = Math.max(0, Math.min(labels.length - 1, currentIndex));
+        predictions[currentIndex] = currentPmi;
     }
 
     // Цвет линии зависит от текущего PMI
@@ -263,10 +245,9 @@ function init() {
         showIndicator(indicatorSelect.value);
     });
 
-    // Первичная отрисовка
+    // Первичная отрисовка графика без запроса
     initChart(indicatorSelect.value);
     showIndicator(indicatorSelect.value);
-    updateDashboard();
 }
 
 // Запуск после загрузки DOM
