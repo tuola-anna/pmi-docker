@@ -138,12 +138,22 @@ function showIndicator(indicator) {
 }
 
 function getPayload() {
-    return {
+    const payload = {
         inflation: parseFloat(inputs.inflation.value),
         key_rate: parseFloat(inputs.key_rate.value),
         oil_price: parseFloat(inputs.oil_price.value),
         consumer_confidence: parseFloat(inputs.consumer_confidence.value),
     };
+
+    // Валидация границ из dataset-generation-skill.md
+    for (const [key, range] of Object.entries(INDICATOR_RANGES)) {
+        if (payload[key] < range.min || payload[key] > range.max) {
+            showError(`${INDICATOR_LABELS[key]} должно быть от ${range.min} до ${range.max}`);
+            return null;
+        }
+    }
+
+    return payload;
 }
 
 function showError(message) {
@@ -159,6 +169,7 @@ function showError(message) {
    ========================================================================== */
 async function updateDashboard() {
     const payload = getPayload();
+    if (!payload) return;
 
     try {
         const response = await fetch(API_ENDPOINT, {
@@ -243,6 +254,20 @@ function init() {
     // Переключение индикатора
     indicatorSelect.addEventListener('change', () => {
         showIndicator(indicatorSelect.value);
+    });
+
+    // Валидация при ручном вводе — сброс к ближайшей границе
+    INPUT_IDS.forEach((id) => {
+        inputs[id].addEventListener('blur', () => {
+            const range = INDICATOR_RANGES[id];
+            let val = parseFloat(inputs[id].value);
+            if (isNaN(val)) {
+                inputs[id].value = range.min;
+                return;
+            }
+            if (val < range.min) inputs[id].value = range.min;
+            if (val > range.max) inputs[id].value = range.max;
+        });
     });
 
     // Первичная отрисовка графика без запроса
