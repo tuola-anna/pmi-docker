@@ -41,6 +41,26 @@ class PredictRequest(BaseModel):
     )
 
 
+class PredictBatchRequest(BaseModel):
+    """Запрос на пакетный прогноз PMI для графика."""
+
+    indicator: str = Field(
+        ...,
+        description="Название индикатора для вариации",
+        pattern="^(inflation|key_rate|oil_price|consumer_confidence)$",
+    )
+    values: list[float] = Field(
+        ...,
+        description="Массив значений индикатора для прогноза",
+        min_length=1,
+    )
+    # Фиксированные значения для остальных параметров
+    key_rate: float = Field(default=16.0)
+    oil_price: float = Field(default=75.0)
+    consumer_confidence: float = Field(default=105.0)
+    inflation: float = Field(default=8.5)
+
+
 class PredictResponse(BaseModel):
     """Ответ с прогнозом PMI."""
 

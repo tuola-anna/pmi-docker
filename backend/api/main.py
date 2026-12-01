@@ -6,7 +6,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.predictor import get_model, load_model, predict
-from api.schemas import EconomyStatus, PredictRequest, PredictResponse
+from api.schemas import (
+    EconomyStatus,
+    PredictBatchRequest,
+    PredictRequest,
+    PredictResponse,
+)
 
 app = FastAPI(
     title="PMI Forecasting API",
@@ -90,6 +95,51 @@ async def predict_pmi(request: PredictRequest) -> PredictResponse:
         status=EconomyStatus(status),
         probability=probability,
     )
+
+
+@app.post(
+    "/predict_batch",
+    tags=["Prediction"],
+    summary="Пакетный прогноз для графика",
+    description=(
+        "Принимает массив значений одного индикатора и возвращает "
+        "прогноз PMI для каждого значения. Используется для построения графика."
+    ),
+)
+async def predict_batch(request: PredictBatchRequest) -> list[dict]:
+    """Пакетный прогноз PMI для построения графика зависимости."""
+    model = get_model()
+    if model is None:
+        raise HTTPException(status_code=503, detail="Model is not loaded yet")
+
+    results = []
+    for value in request.values:
+        try:
+            # Устанавливаем варьируемое значение
+            kwargs = {
+                "inflation": request.inflation,
+                "key_rate": request.key_rate,
+                "oil_price": request.oil_price,
+                "consumer_confidence": request.consumer_confidence,
+            }
+            kwargs[request.indicator] = value
+
+            pmi, status, probability = predict(**kwargs)
+            results.append({
+                "value": value,
+                "predicted_pmi": pmi,
+                "status": status,
+                "probability": probability,
+            })
+        except RuntimeError as exc:
+            results.append({
+                "value": value,
+                "predicted_pmi": None,
+                "status": None,
+                "probability": None,
+            })
+
+    return results
 
 
 if __name__ == "__main__":
