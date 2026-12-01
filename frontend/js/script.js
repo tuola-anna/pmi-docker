@@ -256,20 +256,6 @@ function init() {
         showIndicator(indicatorSelect.value);
     });
 
-    // Валидация при ручном вводе — сброс к ближайшей границе
-    INPUT_IDS.forEach((id) => {
-        inputs[id].addEventListener('blur', () => {
-            const range = INDICATOR_RANGES[id];
-            let val = parseFloat(inputs[id].value);
-            if (isNaN(val)) {
-                inputs[id].value = range.min;
-                return;
-            }
-            if (val < range.min) inputs[id].value = range.min;
-            if (val > range.max) inputs[id].value = range.max;
-        });
-    });
-
     // Первичная отрисовка графика без запроса
     initChart(indicatorSelect.value);
     showIndicator(indicatorSelect.value);
