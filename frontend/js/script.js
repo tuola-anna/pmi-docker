@@ -10,7 +10,8 @@
 /* ==========================================================================
    Константы
    ========================================================================== */
-const API_ENDPOINT = window.BACKEND_URL + '/predict';
+const API_ENDPOINT = (window.BACKEND_URL || 'http://localhost:8000') + '/predict';
+const API_BATCH_ENDPOINT = (window.BACKEND_URL || 'http://localhost:8000') + '/predict_batch';
 
 const INPUT_IDS = [
     'inflation',
@@ -204,7 +205,7 @@ async function updateDashboard() {
 }
 
 /* ==========================================================================
-    Обновление графика — 1 запрос + интерполяция
+    Обновление графика — 1 batch-запрос
     ========================================================================== */
 async function updateChart(currentPmi) {
     if (!pmiChart) return;
@@ -213,35 +214,56 @@ async function updateChart(currentPmi) {
     const { min, max, steps } = INDICATOR_RANGES[indicator];
     const stepSize = (max - min) / steps;
 
-    const labels = [];
+    // Генерируем массив значений для графика
+    const values = [];
     for (let v = min; v <= max + 0.001; v += stepSize) {
-        labels.push(parseFloat(v.toFixed(2)));
+        values.push(parseFloat(v.toFixed(2)));
     }
 
-    // Один запрос к API — для текущего значения
-    let predictions = new Array(labels.length).fill(null);
-    let currentIndex = labels.indexOf(parseFloat(currentPmi.toFixed(2)));
+    try {
+        // Один batch-запрос вместо N отдельных
+        const response = await fetch(API_BATCH_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                indicator,
+                values,
+            }),
+        });
 
-    if (currentIndex >= 0) {
-        predictions[currentIndex] = currentPmi;
-    } else {
-        // Если точного совпадения нет — ищем ближайший индекс
-        currentIndex = Math.round((currentPmi - min) / stepSize);
-        currentIndex = Math.max(0, Math.min(labels.length - 1, currentIndex));
-        predictions[currentIndex] = currentPmi;
+        if (!response.ok) {
+            throw new Error(`API error ${response.status}`);
+        }
+
+        const batchData = await response.json();
+
+        // Извлекаем PMI для графика
+        const predictions = batchData.map((item) =>
+            item.predicted_pmi !== null ? item.predicted_pmi : null
+        );
+
+        // Цвет линии зависит от текущего PMI
+        const lineColor = currentPmi >= 50 ? '#28a745' : '#dc3545';
+
+        pmiChart.data.labels = values;
+        pmiChart.data.datasets[0].data = predictions;
+        pmiChart.data.datasets[0].borderColor = lineColor;
+        pmiChart.data.datasets[0].backgroundColor =
+            currentPmi >= 50
+                ? 'rgba(40, 167, 69, 0.1)'
+                : 'rgba(220, 53, 69, 0.1)';
+        pmiChart.update();
+    } catch {
+        // Если batch не удался — показываем только текущую точку
+        const predictions = new Array(values.length).fill(null);
+        const idx = Math.round((currentPmi - min) / stepSize);
+        if (idx >= 0 && idx < values.length) {
+            predictions[idx] = currentPmi;
+        }
+        pmiChart.data.labels = values;
+        pmiChart.data.datasets[0].data = predictions;
+        pmiChart.update();
     }
-
-    // Цвет линии зависит от текущего PMI
-    const lineColor = currentPmi >= 50 ? '#28a745' : '#dc3545';
-
-    pmiChart.data.labels = labels;
-    pmiChart.data.datasets[0].data = predictions;
-    pmiChart.data.datasets[0].borderColor = lineColor;
-    pmiChart.data.datasets[0].backgroundColor =
-        currentPmi >= 50
-            ? 'rgba(40, 167, 69, 0.1)'
-            : 'rgba(220, 53, 69, 0.1)';
-    pmiChart.update();
 }
 
 /* ==========================================================================
