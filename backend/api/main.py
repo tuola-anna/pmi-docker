@@ -23,16 +23,6 @@ app.add_middleware(
 )
 
 
-@app.middleware("http")
-async def add_cors_headers(request, call_next):
-    """Добавляем CORS-заголовки на все ответы, включая ошибки."""
-    response = await call_next(request)
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Headers"] = "*"
-    response.headers["Access-Control-Allow-Methods"] = "*"
-    return response
-
-
 @app.on_event("startup")
 async def startup_event() -> None:
     """Загрузка модели при старте сервера."""

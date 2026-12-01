@@ -84,6 +84,11 @@
 
             <!-- Кнопка расчёта -->
             <button class="calculate-btn" id="calculate-btn">Рассчитать</button>
+
+            <!-- Ошибка -->
+            <div class="error-banner" id="error-banner" hidden>
+                <span class="error-banner__text" id="error-text"></span>
+            </div>
         </section>
 
         <!-- Результат -->
@@ -115,10 +120,6 @@
             </div>
         </section>
 
-        <!-- Ошибка -->
-        <div class="error-banner" id="error-banner" hidden>
-            <span class="error-banner__text" id="error-text"></span>
-        </div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
