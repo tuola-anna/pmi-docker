@@ -27,10 +27,10 @@ const INDICATOR_LABELS = {
 };
 
 const INDICATOR_RANGES = {
-    inflation: { min: 2, max: 15, steps: 30 },
-    key_rate: { min: 7, max: 21, steps: 30 },
-    oil_price: { min: 40, max: 100, steps: 30 },
-    consumer_confidence: { min: 80, max: 120, steps: 30 },
+    inflation: { min: 2, max: 15, steps: 15 },
+    key_rate: { min: 7, max: 21, steps: 15 },
+    oil_price: { min: 40, max: 100, steps: 15 },
+    consumer_confidence: { min: 80, max: 120, steps: 15 },
 };
 
 /* ==========================================================================
@@ -138,12 +138,22 @@ function showIndicator(indicator) {
 }
 
 function getPayload() {
-    return {
+    const payload = {
         inflation: parseFloat(inputs.inflation.value),
         key_rate: parseFloat(inputs.key_rate.value),
         oil_price: parseFloat(inputs.oil_price.value),
         consumer_confidence: parseFloat(inputs.consumer_confidence.value),
     };
+
+    // Валидация границ из dataset-generation-skill.md
+    for (const [key, range] of Object.entries(INDICATOR_RANGES)) {
+        if (payload[key] < range.min || payload[key] > range.max) {
+            showError(`${INDICATOR_LABELS[key]} должно быть от ${range.min} до ${range.max}`);
+            return null;
+        }
+    }
+
+    return payload;
 }
 
 function showError(message) {
@@ -159,6 +169,7 @@ function showError(message) {
    ========================================================================== */
 async function updateDashboard() {
     const payload = getPayload();
+    if (!payload) return;
 
     try {
         const response = await fetch(API_ENDPOINT, {
@@ -193,8 +204,8 @@ async function updateDashboard() {
 }
 
 /* ==========================================================================
-   Обновление графика
-   ========================================================================== */
+    Обновление графика — 1 запрос + интерполяция
+    ========================================================================== */
 async function updateChart(currentPmi) {
     if (!pmiChart) return;
 
@@ -207,30 +218,17 @@ async function updateChart(currentPmi) {
         labels.push(parseFloat(v.toFixed(2)));
     }
 
-    // Генерируем PMI для каждого значения индикатора
-    const predictions = [];
-    const otherValues = getPayload();
+    // Один запрос к API — для текущего значения
+    let predictions = new Array(labels.length).fill(null);
+    let currentIndex = labels.indexOf(parseFloat(currentPmi.toFixed(2)));
 
-    for (let i = 0; i < labels.length; i++) {
-        const val = labels[i];
-        otherValues[indicator] = val;
-
-        try {
-            const response = await fetch(API_ENDPOINT, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(otherValues),
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                predictions.push(data.predicted_pmi);
-            } else {
-                predictions.push(null);
-            }
-        } catch {
-            predictions.push(null);
-        }
+    if (currentIndex >= 0) {
+        predictions[currentIndex] = currentPmi;
+    } else {
+        // Если точного совпадения нет — ищем ближайший индекс
+        currentIndex = Math.round((currentPmi - min) / stepSize);
+        currentIndex = Math.max(0, Math.min(labels.length - 1, currentIndex));
+        predictions[currentIndex] = currentPmi;
     }
 
     // Цвет линии зависит от текущего PMI
@@ -258,10 +256,9 @@ function init() {
         showIndicator(indicatorSelect.value);
     });
 
-    // Первичная отрисовка
+    // Первичная отрисовка графика без запроса
     initChart(indicatorSelect.value);
     showIndicator(indicatorSelect.value);
-    updateDashboard();
 }
 
 // Запуск после загрузки DOM

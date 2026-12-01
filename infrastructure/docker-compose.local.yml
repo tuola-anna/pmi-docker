@@ -6,7 +6,7 @@
 services:
   backend:
     build:
-      context: backend
+      context: ../backend
       dockerfile: Dockerfile
     ports:
       - "8000:8000"
@@ -23,9 +23,11 @@ services:
 
   frontend:
     build:
-      context: frontend
+      context: ../frontend
       dockerfile: Dockerfile
     ports:
       - "3000:80"
     depends_on:
       - backend
+    environment:
+      - BACKEND_URL=http://localhost:8000
